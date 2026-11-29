@@ -1,20 +1,20 @@
-/**
- * Class CaroAI: Thuật toán chấm điểm thế cờ và tìm nước đi tối ưu
- */
 class CaroAI {
     constructor(directions) {
         this.directions = directions;
     }
 
-    getBestMove(board, size, history, currentPlayer, difficulty, rule) {
+    getBestMove(board, size, history, currentPlayer, difficulty) {
         if (history.length === 1) {
             const first = history[0];
-            const offsets = [[-1, -1], [-1, 1], [1, -1], [1, 1], [0, 1], [1, 0]];
-            for (const [dr, dc] of offsets) {
-                const nr = first.r + dr, nc = first.c + dc;
-                if (this.isValid(nr, nc, size) && board[nr][nc] === null) {
-                    return { r: nr, c: nc };
-                }
+            const offsets = [[-1, -1], [-1, 1], [1, -1], [1, 1], [0, 1], [1, 0], [0, -1], [-1, 0]];
+            const validOffsets = offsets.filter(([dr, dc]) => {
+                const nr = first.r + dr;
+                const nc = first.c + dc;
+                return this.isValid(nr, nc, size) && board[nr][nc] === null;
+            });
+            if (validOffsets.length > 0) {
+                const [dr, dc] = validOffsets[Math.floor(Math.random() * validOffsets.length)];
+                return { r: first.r + dr, c: first.c + dc };
             }
         }
 
@@ -33,8 +33,8 @@ class CaroAI {
         const opponent = currentPlayer === 'X' ? 'O' : 'X';
 
         for (const move of candidates) {
-            const attackScore = this.evaluatePoint(board, size, move.r, move.c, currentPlayer, rule);
-            const defenseScore = this.evaluatePoint(board, size, move.r, move.c, opponent, rule);
+            const attackScore = this.evaluatePoint(board, size, move.r, move.c, currentPlayer);
+            const defenseScore = this.evaluatePoint(board, size, move.r, move.c, opponent);
 
             let totalScore = 0;
             if (difficulty === 'hard') totalScore = attackScore * 1.15 + defenseScore;
@@ -60,7 +60,8 @@ class CaroAI {
                 if (board[r][c] !== null) {
                     for (let dr = -2; dr <= 2; dr++) {
                         for (let dc = -2; dc <= 2; dc++) {
-                            const nr = r + dr, nc = c + dc;
+                            const nr = r + dr;
+                            const nc = c + dc;
                             if (this.isValid(nr, nc, size) && board[nr][nc] === null) {
                                 const key = `${nr},${nc}`;
                                 if (!set.has(key)) {
@@ -76,13 +77,14 @@ class CaroAI {
         return moves;
     }
 
-    evaluatePoint(board, size, r, c, player, rule) {
+    evaluatePoint(board, size, r, c, player) {
         let score = 0;
         for (const [dr, dc] of this.directions) {
             let count = 1;
             let openEnds = 0;
 
-            let nr = r + dr, nc = c + dc;
+            let nr = r + dr;
+            let nc = c + dc;
             while (this.isValid(nr, nc, size) && board[nr][nc] === player) {
                 count++;
                 nr += dr;
@@ -90,7 +92,8 @@ class CaroAI {
             }
             if (this.isValid(nr, nc, size) && board[nr][nc] === null) openEnds++;
 
-            let pr = r - dr, pc = c - dc;
+            let pr = r - dr;
+            let pc = c - dc;
             while (this.isValid(pr, pc, size) && board[pr][pc] === player) {
                 count++;
                 pr -= dr;
@@ -99,7 +102,7 @@ class CaroAI {
             if (this.isValid(pr, pc, size) && board[pr][pc] === null) openEnds++;
 
             if (count >= 5) {
-                score += (rule === 'caro' && openEnds === 0) ? 500 : 100000;
+                score += 100000;
             } else if (count === 4) {
                 score += openEnds === 2 ? 15000 : (openEnds === 1 ? 2500 : 0);
             } else if (count === 3) {

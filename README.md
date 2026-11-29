@@ -1,58 +1,145 @@
-# 🎮 Cờ Caro Pro (Gomoku Việt Nam)
+# 🎮 Gomoku Pro — Five in a Row Web Application
 
-Ứng dụng web trò chơi **Cờ Caro (Gomoku)** được xây dựng bằng HTML5, CSS3 (Tailwind CSS) và JavaScript thuần theo kiến trúc hướng đối tượng (OOP) tách mô-đun rõ ràng.
-
----
-
-## 🛠️ Quá trình phát triển & Nâng cấp dự án
-
-Dự án được xây dựng và hoàn thiện qua các giai đoạn:
-1. **Xây dựng lõi trò chơi & Giao diện:** Tạo bàn cờ linh hoạt kích thước (`10x10`, `15x15`, `20x20`), hỗ trợ giao diện Sáng/Tối (Dark Mode), đồng hồ đếm ngược 30s/lượt, bảng tỉ số và hiệu ứng âm thanh tổng hợp bằng **Web Audio API**.
-2. **Phát triển Trí tuệ nhân tạo (AI):** Xây dựng thuật toán chấm điểm thế cờ tấn công & phòng thủ với 3 cấp độ (**Dễ**, **Trung bình**, **Khó**) cùng tính năng **Gợi ý nước đi (Hint)** và **Đi lại (Undo)**.
-3. **Bổ sung luật chơi:** Hỗ trợ chuyển đổi giữa luật **Gomoku Quốc tế** (đủ 5 quân liên tiếp là thắng) và **Caro Việt Nam** (chặn 2 đầu không tính thắng).
-4. **Tích hợp chế độ 2 Tab Đồng bộ:** Sử dụng **BroadcastChannel API** giúp 2 tab trên cùng một trình duyệt tự động nhận diện, phân vai X/O và đồng bộ hóa mọi nước đi theo thời gian thực mà không cần máy chủ backend.
-5. **Tái cấu trúc mã nguồn (Refactoring sang OOP):** Tách toàn bộ mã nguồn từ một tệp duy nhất thành các tệp HTML, CSS và 4 Class JavaScript độc lập để dễ bảo trì và mở rộng.
+**Gomoku Pro** is a zero-backend, browser-based **Five in a Row (Gomoku)** strategy game built with **HTML5**, **CSS3 (Tailwind CSS)**, and **Vanilla JavaScript (ES6+)**. Engineered around a modular Object-Oriented Programming (OOP) architecture, the application supports single-player matches against a heuristic AI engine, local two-player battles on a single screen, and real-time peer-to-peer synchronization across two browser tabs without requiring an external server.
 
 ---
 
-## 📂 Cấu trúc thư mục dự án
+## 💻 Tech Stack, Languages & Browser APIs
+
+* **Core Programming & Markup Languages:**
+  * **HTML5:** Semantic document structure housing the responsive CSS Grid board, player scorecards, game mode controls, countdown timer, result modal, and toast notification system.
+  * **CSS3 & Tailwind CSS (v3 CDN):** Utility-first responsive layout, class-based Dark/Light theme switching (`darkMode: 'class'`), and custom keyframe animations (`style.css`) for stone drop-in transitions, hint cell pulsing, and winning line highlights.
+  * **JavaScript (ES6+):** Pure object-oriented codebase utilizing ES6 classes, arrow functions, `Set` lookups, array matrix manipulation, and event-driven state management with zero external JavaScript framework dependencies.
+* **UI & Icon Assets:**
+  * **Font Awesome 6 (CDN):** Scalable vector icons for audio controls, theme switching, timers, undo/hint actions, and toast alerts.
+* **Native Web & Browser APIs:**
+  * **BroadcastChannel API (`TabSyncManager.js`):** Enables real-time, low-latency cross-tab messaging over a named channel (`caro_game_channel`) within the same browser origin—powering serverless two-tab matchmaking and move synchronization.
+  * **Web Audio API (`SoundManager.js`):** Procedurally synthesizes audio feedback (`OscillatorNode` + `GainNode` frequency sweeps) for stone placements, victory fanfare, and defeat cues without loading external `.mp3` or `.wav` files.
+  * **DOM & MatchMedia APIs (`CaroGame.js`):** Powers incremental cell-level DOM updates for smooth rendering on large boards (`20x20`) and automatic detection of the user's operating system Dark/Light mode preference.
+
+---
+
+## 🏗️ Project Structure & OOP Architecture
+
+The codebase is decoupled into four single-responsibility JavaScript classes alongside clean presentation files:
 
 ```text
 CoCaroPro/
-├── index.html              # Khung giao diện chính và liên kết tài nguyên
-├── style.css               # Hiệu ứng hoạt ảnh quân cờ, ô gợi ý, ô chiến thắng
-├── README.md               # Tài liệu mô tả và hướng dẫn sử dụng dự án
+├── index.html              # Main UI layout, Tailwind dark-mode config, and script imports
+├── style.css               # Custom keyframe animations (piece pop-in, hint pulse, win glow)
+├── README.md               # Comprehensive technical documentation and setup guide
 └── js/
-    ├── SoundManager.js     # Class quản lý hiệu ứng âm thanh Web Audio API
-    ├── CaroAI.js           # Class thuật toán chấm điểm thế cờ và tìm nước đi AI
-    ├── TabSyncManager.js   # Class đồng bộ trạng thái 2 tab qua BroadcastChannel
-    └── CaroGame.js         # Class điều phối chính (bàn cờ, luật chơi, sự kiện UI)
+    ├── SoundManager.js     # Procedural Web Audio API sound effect synthesizer
+    ├── CaroAI.js           # Heuristic position evaluator and optimal move selector
+    ├── TabSyncManager.js   # Cross-tab matchmaking, heartbeat monitor, and state sync
+    └── CaroGame.js         # Core game controller (board state, win logic, timer, UI)
 ```
 
----
+### Module Responsibilities
 
-## ✨ Tính năng nổi bật
-
-* **3 Chế độ chơi:**
-  * **Chơi với Máy (PvE):** Đấu với AI thông minh qua 3 mức độ khó.
-  * **2 Người trên 1 máy (PvP):** Luân phiên đánh trực tiếp trên cùng màn hình.
-  * **2 Tab Trình Duyệt (Đồng bộ):** Mở 2 tab trình duyệt để tự ghép đôi và thi đấu thời gian thực.
-* **Công cụ hỗ trợ:** Đi lại nước cờ (Undo), Gợi ý nước đi tối ưu (Hint), Đồng hồ giới hạn 30 giây/lượt.
-* **Trải nghiệm người dùng:** Âm thanh sống động không cần tải file `.mp3` ngoài, tự động nhận diện giao diện Sáng/Tối.
+| File / Class | Responsibility | Key Methods |
+| :--- | :--- | :--- |
+| **`CaroGame.js`** (`CaroGame`) | Orchestrates game state, board matrices, turn order, move history, win detection, countdown timers, scoreboard, and DOM updates. | `startNewGame()`, `buildBoardGrid()`, `renderBoard()`, `executeMove()`, `checkWin()`, `undoMove()`, `showHint()` |
+| **`CaroAI.js`** (`CaroAI`) | Evaluates candidate intersections around active pieces and selects optimal offensive/defensive moves based on difficulty. | `getBestMove()`, `getCandidateMoves()`, `evaluatePoint()`, `isValid()` |
+| **`TabSyncManager.js`** (`TabSyncManager`) | Manages peer discovery, deterministic `X`/`O` role assignment, 1-on-1 peer locking, heartbeat checks, and state replication across two tabs. | `init()`, `resolveRole()`, `resetPeerConnection()`, `send()`, `broadcastState()` |
+| **`SoundManager.js`** (`SoundManager`) | Generates non-blocking synthesized audio tones and automatically disconnects audio nodes upon completion. | `init()`, `playTone()`, `playMove()`, `playWin()`, `playLose()` |
 
 ---
 
-## 🚀 Hướng dẫn chạy dự án
+## 🧠 Core Algorithms & Technical Mechanics
 
-### Cách 1: Chạy trực tiếp trên trình duyệt (Nhanh nhất)
-1. Mở thư mục `CoCaroPro` trên máy tính.
-2. Nhấp đúp chuột vào tệp **`index.html`** để mở bằng trình duyệt (Chrome, Edge, Brave...).
+### 1. Standard Gomoku Win Detection (`CaroGame.checkWin`)
+* Scans four directional vectors from the most recently placed stone `(r, c)`: horizontal `[0, 1]`, vertical `[1, 0]`, main diagonal `[1, 1]`, and anti-diagonal `[1, -1]`.
+* Expands outward in both positive (`+dr, +dc`) and negative (`-dr, -dc`) directions along each axis, collecting consecutive coordinates belonging to `player`.
+* Declares victory immediately when `line.length >= 5` and passes the exact coordinate array (`winningCells`) to highlight the winning sequence on the board.
 
-### Cách 2: Chạy bằng Visual Studio
-1. Mở **Visual Studio** $\rightarrow$ chọn **File** $\rightarrow$ **Open** $\rightarrow$ **Folder...** và trỏ tới thư mục `CoCaroPro`.
-2. Mở khung **Solution Explorer** (`Ctrl + Alt + L`), bấm chuột phải vào **`index.html`** và chọn **View in Browser** (yêu cầu đã cài gói *ASP.NET and web development* / *IIS Express*).
+### 2. Heuristic AI Scoring Engine (`CaroAI`)
+* **Opening Response:** On move 2 (`history.length === 1`), selects a randomized valid adjacent intersection around the human player's opening stone to avoid repetitive opening patterns.
+* **Search Space Pruning (`getCandidateMoves`):** Restricts evaluation to empty cells within a 2-cell Chebyshev radius (`dr, dc ∈ [-2, 2]`) of existing stones, using a `Set` (`"${nr},${nc}"`) to deduplicate candidates and keep move calculation instantaneous even on `20x20` boards.
+* **Pattern Evaluation (`evaluatePoint`):** Evaluates both the AI's offensive potential (`attackScore`) and the opponent's threat level (`defenseScore`) by counting contiguous stones (`count`) and unblocked ends (`openEnds`):
 
-### Hướng dẫn chơi chế độ 2 Tab Đồng bộ
-1. Mở `index.html` ở **Tab 1** và chọn chế độ **2 Tab Trình Duyệt (Đồng bộ)**.
-2. Mở thêm **Tab 2** trên cùng trình duyệt với đường dẫn của `index.html` và chọn cùng chế độ.
-3. Hai tab sẽ tự động ghép đôi sau 1 giây (Tab mở trước cầm quân **X**, Tab mở sau cầm quân **O**).
+| Pattern | Open Ends (`openEnds`) | Heuristic Score |
+| :--- | :---: | :---: |
+| **5 or more in a row** (`count >= 5`) | Any | `100,000` |
+| **Open Four** (`count === 4`) | `2` | `15,000` |
+| **Closed Four** (`count === 4`) | `1` | `2,500` |
+| **Open Three** (`count === 3`) | `2` | `2,000` |
+| **Closed Three** (`count === 3`) | `1` | `300` |
+| **Open Two** (`count === 2`) | `2` | `150` |
+| **Closed Two** (`count === 2`) | `1` | `30` |
+
+* **Difficulty Weighting:**
+  * **Easy:** `attackScore * 0.7 + defenseScore * 0.7` with a `45%` probability of choosing a random candidate move.
+  * **Medium:** `attackScore * 1.0 + defenseScore * 0.9` for balanced offense and defense.
+  * **Hard:** `attackScore * 1.15 + defenseScore * 1.0` for aggressive threat creation; also powers the **Hint** button.
+
+### 3. Serverless 2-Tab Sync Protocol (`TabSyncManager`)
+* **Peer Discovery & Heartbeat:** Tabs in `sync` mode broadcast `PING` messages every `1,000ms` and respond with `PONG`. If no message is received from the paired peer within `3,000ms`, the connection resets to waiting status.
+* **Deterministic Role Assignment:** Compares tab initialization timestamps (`createdAt`) with `tabId` lexical tie-breaking—ensuring the earlier tab always becomes **Player X (Host)** and the second tab becomes **Player O (Guest)** without race conditions.
+* **1-on-1 Session Isolation:** Locks onto the first paired `peerId` and ignores messages from any additional tabs opened on the same origin.
+* **Message Types:**
+  * `PING` / `PONG`: Presence detection and role negotiation.
+  * `SYNC_STATE`: Full board, turn, history, score, and game-over state broadcast from Host (`X`) to Guest (`O`).
+  * `MOVE`: Real-time coordinate transmission `(r, c)`.
+  * `NEW_GAME`: Synchronizes board size and resets the match across both tabs.
+  * `UNDO`: Reverts the latest move across both tabs (restricted to the player who made the last move).
+
+### 4. Incremental DOM Rendering Optimization
+* `buildBoardGrid()` creates the `size × size` DOM elements once and caches references in a 2D array (`this.cellElements[r][c]`).
+* On each subsequent move, `renderBoard(animatedMove)` updates only cell background classes, last-move highlights, winning highlights, and applies the `.piece-anim` CSS animation exclusively to the newly placed stone—preventing layout thrashing and re-animating older stones.
+
+---
+
+## ✨ Key Features
+
+* **3 Playable Modes:**
+  * **vs Computer (PvE):** Challenge the heuristic AI across **Easy**, **Medium**, and **Hard** difficulty levels.
+  * **2 Players Local (PvP):** Alternating turns on a single device.
+  * **Quick Match (2 Tabs):** Open two tabs in the same browser to auto-pair and play live without a backend server.
+* **Configurable Board Sizes:** Switch between `10x10`, `15x15`, and `20x20` grids.
+* **Tactical & Quality-of-Life Controls:**
+  * **Smart Undo:** Reverts 2 plies (full round) in PvE mode or 1 ply in PvP / Quick Match mode.
+  * **Best-Move Hint:** Highlights the highest-scoring move in green using the Hard AI evaluator.
+  * **Turn Countdown Timer:** Toggleable 30-second timer per turn with automatic timeout victory detection.
+  * **Live Scoreboard:** Tracks wins for `X`, wins for `O`, and `Draws` with one-click score reset.
+  * **Dark / Light Theme & Audio Toggle:** Instant theme switching and Web Audio mute control.
+
+---
+
+## ⚠️ Known Limitations & Architectural Trade-offs
+
+* **Single-Ply Heuristic AI:** `CaroAI` evaluates immediate board patterns (1-ply lookahead) rather than performing deep multi-turn game-tree search (Minimax with Alpha-Beta pruning), so it does not calculate forced multi-step VCF/VCT sequences.
+* **Same-Origin Browser Scope for Quick Match:** Because `BroadcastChannel` operates strictly within the same browser profile and origin, **Quick Match (2 Tabs)** works across tabs on one machine rather than over the internet between separate devices.
+* **Independent Tab Timers:** In `sync` mode, each tab runs its own `setInterval` countdown timer locally; background tab throttling by browsers may cause minor timer drift between tabs.
+* **Session-Only Persistence:** Scores and user settings (theme, sound, board size) reset on a full page reload rather than persisting in `localStorage`.
+
+---
+
+## 🚀 Getting Started
+
+### Method 1: Local HTTP Server (Recommended for Quick Match)
+Serving over `http://localhost` guarantees consistent `BroadcastChannel` behavior across all modern browsers:
+1. Open a terminal or PowerShell inside the `CoCaroPro` folder:
+   ```bash
+   python -m http.server 8000
+   ```
+   *(Alternatively, using Node.js: `npx serve .`)*
+2. Open `http://localhost:8000` in your browser.
+
+### Method 2: Direct File Launch
+1. Open the `CoCaroPro` directory in File Explorer.
+2. Double-click **`index.html`** to launch the application directly in Chrome, Edge, Brave, or Firefox.
+
+### Playing Quick Match (2 Tabs)
+1. Open the application in **Tab 1** and select **Quick Match (2 Tabs)** under **Game Mode**.
+2. Open the same URL in **Tab 2** within the same browser and select **Quick Match (2 Tabs)**.
+3. Both tabs will pair automatically within 1 second (**Tab 1** plays **X**, **Tab 2** plays **O**).
+
+---
+
+## 🔮 Future Roadmap
+
+* Implement **Minimax with Alpha-Beta Pruning** and threat-space search (VCF) for a stronger Hard AI mode.
+* Add **`localStorage` persistence** for session scoreboards, theme preferences, and audio settings.
+* Synchronize turn timestamps across tabs in `TabSyncManager` to eliminate background timer drift.
+* Add optional **WebSocket / WebRTC** signaling support for cross-device online multiplayer.

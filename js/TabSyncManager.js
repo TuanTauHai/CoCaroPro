@@ -1,11 +1,9 @@
-/**
- * Class TabSyncManager: Đồng bộ hóa trạng thái trò chơi giữa 2 Tab bằng BroadcastChannel
- */
 class TabSyncManager {
     constructor(gameInstance) {
         this.game = gameInstance;
         this.tabId = Math.random().toString(36).substring(2, 10);
         this.createdAt = Date.now();
+        this.peerId = null;
         this.myRole = null;
         this.peerConnected = false;
         this.lastPeerSeen = 0;
@@ -19,51 +17,66 @@ class TabSyncManager {
 
         this.channel.onmessage = (event) => {
             const msg = event.data;
-            if (!msg || msg.senderId === this.tabId || this.game.gameMode !== 'sync') return;
+            if (!msg || !msg.senderId || msg.senderId === this.tabId || this.game.gameMode !== 'sync') return;
+
+            if (this.peerId && msg.senderId !== this.peerId && msg.type !== 'PING') {
+                return;
+            }
 
             switch (msg.type) {
                 case 'PING':
-                    this.lastPeerSeen = Date.now();
-                    const newRole = this.createdAt <= msg.createdAt ? 'X' : 'O';
-                    const changed = this.myRole !== newRole || !this.peerConnected;
-                    this.myRole = newRole;
-                    this.peerConnected = true;
+                    if (!this.peerId || this.peerId === msg.senderId) {
+                        this.peerId = msg.senderId;
+                        this.lastPeerSeen = Date.now();
+                        const newRole = this.resolveRole(msg.createdAt, msg.senderId);
+                        const changed = this.myRole !== newRole || !this.peerConnected;
+                        this.myRole = newRole;
+                        this.peerConnected = true;
 
-                    if (changed) {
-                        this.game.updateSyncUI();
-                        if (this.myRole === 'X') this.broadcastState();
+                        if (changed) {
+                            this.game.updateSyncUI();
+                            if (this.myRole === 'X') this.broadcastState();
+                        }
+                        this.send({ type: 'PONG', createdAt: this.createdAt, targetId: msg.senderId });
                     }
-                    this.send({ type: 'PONG', createdAt: this.createdAt });
                     break;
 
                 case 'PONG':
-                    this.lastPeerSeen = Date.now();
-                    this.myRole = this.createdAt <= msg.createdAt ? 'X' : 'O';
-                    this.peerConnected = true;
-                    this.game.updateSyncUI();
-                    if (this.myRole === 'X') this.broadcastState();
+                    if (msg.targetId && msg.targetId !== this.tabId) return;
+                    if (!this.peerId || this.peerId === msg.senderId) {
+                        this.peerId = msg.senderId;
+                        this.lastPeerSeen = Date.now();
+                        this.myRole = this.resolveRole(msg.createdAt, msg.senderId);
+                        this.peerConnected = true;
+                        this.game.updateSyncUI();
+                        if (this.myRole === 'X') this.broadcastState();
+                    }
                     break;
 
                 case 'SYNC_STATE':
+                    this.lastPeerSeen = Date.now();
                     this.game.applySyncedState(msg);
                     break;
 
                 case 'MOVE':
-                    if (!this.game.gameOver && this.game.board[msg.r][msg.c] === null) {
+                    this.lastPeerSeen = Date.now();
+                    if (!this.game.gameOver && this.game.board[msg.r]?.[msg.c] === null) {
                         this.game.executeMove(msg.r, msg.c, false);
                     }
                     break;
 
                 case 'NEW_GAME':
-                    document.getElementById('select-size').value = msg.size;
-                    document.getElementById('select-rule').value = msg.rule;
+                    this.lastPeerSeen = Date.now();
+                    const sizeSelect = document.getElementById('select-size');
+                    if (sizeSelect && msg.size) sizeSelect.value = msg.size;
                     this.game.startNewGame(false);
-                    this.game.showToast('Đối thủ đã bắt đầu ván mới', 'fa-rotate');
+                    this.game.showToast('Opponent started a new game', 'fa-rotate');
                     break;
 
                 case 'UNDO':
+                    this.lastPeerSeen = Date.now();
                     this.game.performUndoLocal();
-                    this.game.showToast('Đối thủ đã xin đi lại 1 nước', 'fa-rotate-left');
+                    this.game.showToast('Opponent undid their last move', 'fa-rotate-left');
                     break;
             }
         };
@@ -72,12 +85,25 @@ class TabSyncManager {
             if (this.game.gameMode === 'sync') {
                 this.send({ type: 'PING', createdAt: this.createdAt });
                 if (this.peerConnected && Date.now() - this.lastPeerSeen > 3000) {
-                    this.peerConnected = false;
-                    this.myRole = null;
+                    this.resetPeerConnection();
                     this.game.updateSyncUI();
                 }
             }
         }, 1000);
+    }
+
+    resolveRole(peerCreatedAt, peerId) {
+        if (this.createdAt !== peerCreatedAt) {
+            return this.createdAt < peerCreatedAt ? 'X' : 'O';
+        }
+        return this.tabId < peerId ? 'X' : 'O';
+    }
+
+    resetPeerConnection() {
+        this.peerId = null;
+        this.myRole = null;
+        this.peerConnected = false;
+        this.lastPeerSeen = 0;
     }
 
     send(payload) {
@@ -91,7 +117,6 @@ class TabSyncManager {
         this.send({
             type: 'SYNC_STATE',
             size: this.game.size,
-            rule: this.game.rule,
             board: this.game.board,
             currentPlayer: this.game.currentPlayer,
             history: this.game.history,
